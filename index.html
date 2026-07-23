@@ -667,7 +667,7 @@ function renderAll() {
   histogram('loan-hist', loanVals, 'var(--coral)', 8);
 
   // Update subtitle
-  document.getElementById('headerSubtitle').textContent = 'Live data from Google Sheets · ' + n + ' households' + (n < GEO_DATA.length ? ' (filtered from ' + GEO_DATA.length + ')' : '');
+  document.getElementById('headerSubtitle').textContent = 'Live data collected from App · ' + n + ' households' + (n < GEO_DATA.length ? ' (filtered from ' + GEO_DATA.length + ')' : '');
 
   // Update download info
   const selCols = document.querySelectorAll('#colGrid input:checked').length;
