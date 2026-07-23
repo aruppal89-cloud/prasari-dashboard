@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Livelihood & Demographics Dashboard — PRASARI</title>
+<style>
+  @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; src: local('DM Sans'), local('DMSans-Regular'); }
+  @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; src: local('DM Sans Medium'), local('DMSans-Medium'); }
+  @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 600; src: local('DM Sans SemiBold'), local('DMSans-SemiBold'); }
+  @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 700; src: local('DM Sans Bold'), local('DMSans-Bold'); }
+
+  :root {
+    --bg: #f5f4f0; --surface: #ffffff; --surface-raised: #ffffff;
+    --ink: #1a1917; --ink-secondary: #5c5b56; --ink-muted: #8a8982;
+    --border: #e4e3dd; --border-light: #eeede8;
+    --accent: #2a6bb5; --accent-wash: #e8f0fa;
+    --teal: #168f6b; --teal-wash: #e4f5ef;
+    --amber: #c48500; --amber-wash: #fdf3de;
+    --coral: #d05a32; --coral-wash: #fce9e1;
+    --violet: #5e4db8; --violet-wash: #eeeafc;
+    --rose: #c44670; --rose-wash: #fce4ec;
+    --chart-grid: #eae9e4; --chart-bar-radius: 3px;
+    --shadow-sm: 0 1px 2px rgba(26,25,23,0.04);
+    --shadow-md: 0 2px 8px rgba(26,25,23,0.06);
+    --good: #0f7b3e; --warn: #b85c00;
+    --font: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      --bg: #111110; --surface: #1c1c1a; --surface-raised: #242422;
+      --ink: #ededeb; --ink-secondary: #b0afa8; --ink-muted: #7d7c76;
+      --border: #2e2e2b; --border-light: #262624;
+      --accent: #4a9ae8; --accent-wash: #1a2a3d;
+      --teal: #22b384; --teal-wash: #12312a;
+      --amber: #e0a020; --amber-wash: #2d2510;
+      --coral: #e87352; --coral-wash: #321e16;
+      --violet: #8a7be6; --violet-wash: #221e3a;
+      --rose: #e06590; --rose-wash: #361828;
+      --chart-grid: #2a2a27;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.2); --shadow-md: 0 2px 8px rgba(0,0,0,0.3);
+      --good: #22b06a; --warn: #e0a020;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111110; --surface: #1c1c1a; --surface-raised: #242422;
+    --ink: #ededeb; --ink-secondary: #b0afa8; --ink-muted: #7d7c76;
+    --border: #2e2e2b; --border-light: #262624;
+    --accent: #4a9ae8; --accent-wash: #1a2a3d;
+    --teal: #22b384; --teal-wash: #12312a;
+    --amber: #e0a020; --amber-wash: #2d2510;
+    --coral: #e87352; --coral-wash: #321e16;
+    --violet: #8a7be6; --violet-wash: #221e3a;
+    --rose: #e06590; --rose-wash: #361828;
+    --chart-grid: #2a2a27;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.2); --shadow-md: 0 2px 8px rgba(0,0,0,0.3);
+    --good: #22b06a; --warn: #e0a020;
+  }
+  :root[data-theme="light"] {
+    --bg: #f5f4f0; --surface: #ffffff; --surface-raised: #ffffff;
+    --ink: #1a1917; --ink-secondary: #5c5b56; --ink-muted: #8a8982;
+    --border: #e4e3dd; --border-light: #eeede8;
+    --accent: #2a6bb5; --accent-wash: #e8f0fa;
+    --teal: #168f6b; --teal-wash: #e4f5ef;
+    --amber: #c48500; --amber-wash: #fdf3de;
+    --coral: #d05a32; --coral-wash: #fce9e1;
+    --violet: #5e4db8; --violet-wash: #eeeafc;
+    --rose: #c44670; --rose-wash: #fce4ec;
+    --chart-grid: #eae9e4;
+    --shadow-sm: 0 1px 2px rgba(26,25,23,0.04); --shadow-md: 0 2px 8px rgba(26,25,23,0.06);
+    --good: #0f7b3e; --warn: #b85c00;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--font); background: var(--bg); color: var(--ink); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .dashboard { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+
+  .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.75rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+  .header-left h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+  .header-left p { font-size: 0.82rem; color: var(--ink-muted); margin-top: 0.3rem; }
+  .logo { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+  .logo img { height: 44px; width: auto; object-fit: contain; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.75rem; margin-bottom: 2rem; }
+  .kpi { background: var(--surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 1rem 0.85rem; box-shadow: var(--shadow-sm); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+  .kpi:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .kpi-label { font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 0.4rem; }
+  .kpi-value { font-size: 1.45rem; font-weight: 700; line-height: 1.15; }
+  .kpi-delta { font-size: 0.7rem; color: var(--ink-secondary); margin-top: 0.3rem; }
+  .kpi-bar { height: 3px; border-radius: 2px; background: var(--border-light); margin-top: 0.5rem; overflow: hidden; }
+  .kpi-bar-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+  .section-label { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-muted); margin-bottom: 0.75rem; }
+  .section-gap { margin-bottom: 2rem; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; }
+  .card { background: var(--surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 1.15rem 1.25rem; box-shadow: var(--shadow-sm); }
+  .card-title { font-size: 0.78rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 1rem; }
+
+  .bar-chart { display: flex; flex-direction: column; gap: 6px; }
+  .bar-row { display: grid; grid-template-columns: 100px 1fr 50px; align-items: center; gap: 8px; }
+  .bar-row.wide-label { grid-template-columns: 120px 1fr 55px; }
+  .bar-label { font-size: 0.72rem; color: var(--ink-secondary); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { height: 18px; background: var(--border-light); border-radius: var(--chart-bar-radius); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: var(--chart-bar-radius); transition: width 0.5s ease; min-width: 2px; }
+  .bar-val { font-size: 0.72rem; font-weight: 500; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+  .donut-wrap { display: flex; align-items: center; justify-content: center; gap: 1.25rem; }
+  .donut-legend { display: flex; flex-direction: column; gap: 6px; }
+  .donut-legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--ink-secondary); }
+  .donut-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .donut-pct { font-weight: 600; color: var(--ink); margin-left: auto; font-variant-numeric: tabular-nums; }
+
+  .progress-row { display: grid; grid-template-columns: 150px 1fr 42px; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .progress-label { font-size: 0.72rem; color: var(--ink-secondary); text-align: right; }
+  .progress-track { height: 22px; background: var(--border-light); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; transition: width 0.6s ease; }
+  .progress-fill-text { font-size: 0.62rem; font-weight: 600; color: #fff; }
+  .progress-val { font-size: 0.72rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  .data-table th { text-align: left; font-weight: 600; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 0.45rem 0.6rem; color: var(--ink-secondary); border-bottom: 1px solid var(--border-light); font-variant-numeric: tabular-nums; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table .num { text-align: right; font-weight: 500; color: var(--ink); }
+  .cat-badge { display: inline-block; font-size: 0.62rem; font-weight: 600; padding: 2px 7px; border-radius: 4px; letter-spacing: 0.02em; }
+  .cat-st { background: var(--accent-wash); color: var(--accent); }
+  .cat-sc { background: var(--teal-wash); color: var(--teal); }
+  .cat-gen { background: var(--amber-wash); color: var(--amber); }
+  .cat-obc { background: var(--violet-wash); color: var(--violet); }
+  .cat-mixed { background: var(--rose-wash); color: var(--rose); }
+
+  .histogram { display: flex; align-items: flex-end; gap: 2px; height: 110px; padding-top: 4px; }
+  .hist-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+  .hist-bar { width: 100%; border-radius: var(--chart-bar-radius) var(--chart-bar-radius) 0 0; transition: height 0.4s ease; min-height: 2px; }
+  .hist-bar:hover { opacity: 0.8; }
+  .hist-label { font-size: 0.55rem; color: var(--ink-muted); margin-top: 4px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* ── Login overlay ───────────────────── */
+  .login-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+  .login-overlay.hidden { display: none; }
+  .login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 2.5rem 2rem 2rem; width: 340px; max-width: 92vw; box-shadow: var(--shadow-md); text-align: center; }
+  .login-box img { width: 280px; margin-bottom: 1rem; }
+  .login-box .subtitle { font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 1.5rem; }
+  .login-box input { width: 100%; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; font-family: var(--font); background: var(--bg); color: var(--ink); margin-bottom: 0.6rem; outline: none; transition: border-color 0.15s; }
+  .login-box input:focus { border-color: var(--accent); }
+  .login-box button { width: 100%; padding: 0.65rem; border: none; border-radius: 6px; background: var(--accent); color: #fff; font-size: 0.85rem; font-weight: 600; font-family: var(--font); cursor: pointer; margin-top: 0.4rem; transition: opacity 0.15s; }
+  .login-box button:hover { opacity: 0.9; }
+  .login-error { font-size: 0.75rem; color: #d03b3b; margin-top: 0.5rem; min-height: 1.2em; }
+  .login-box .netlify-note { font-size: 0.65rem; color: var(--ink-muted); margin-top: 1rem; line-height: 1.4; }
+
+  .user-bar { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; padding: 0.5rem 0; margin-bottom: 0.25rem; }
+  .user-bar .user-name { font-size: 0.72rem; color: var(--ink-muted); }
+  .user-bar .logout-btn { font-size: 0.7rem; font-weight: 600; font-family: var(--font); color: var(--accent); background: none; border: 1px solid var(--border); border-radius: 5px; padding: 0.3rem 0.7rem; cursor: pointer; transition: background 0.12s; }
+  .user-bar .logout-btn:hover { background: var(--accent-wash); }
+
+  .footer { text-align: center; font-size: 0.68rem; color: var(--ink-muted); margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); line-height: 1.8; }
+  .footer .dev-brand { font-weight: 600; color: var(--ink-secondary); }
+
+  /* ── Filter panel ──────────────────── */
+  .filter-panel { background: var(--surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 1rem 1.25rem; box-shadow: var(--shadow-sm); margin-bottom: 1.5rem; }
+  .filter-panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+  .filter-panel-title { font-size: 0.78rem; font-weight: 600; color: var(--ink-secondary); }
+  .filter-panel-count { font-size: 0.72rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+  .filter-group label { display: block; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); margin-bottom: 0.3rem; }
+  .filter-select { position: relative; }
+  .filter-btn { width: 100%; padding: 0.45rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.75rem; font-family: var(--font); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .filter-btn::after { content: '▾'; font-size: 0.6rem; color: var(--ink-muted); flex-shrink: 0; }
+  .filter-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow-md); z-index: 50; max-height: 200px; overflow-y: auto; display: none; margin-top: 2px; }
+  .filter-dropdown.open { display: block; }
+  .filter-option { display: flex; align-items: center; gap: 6px; padding: 0.35rem 0.6rem; font-size: 0.72rem; color: var(--ink-secondary); cursor: pointer; transition: background 0.1s; }
+  .filter-option:hover { background: var(--accent-wash); }
+  .filter-option input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
+  .filter-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+  .btn-sm { padding: 0.35rem 0.8rem; border: 1px solid var(--border); border-radius: 5px; font-size: 0.7rem; font-weight: 600; font-family: var(--font); cursor: pointer; transition: all 0.12s; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-secondary { background: var(--surface); color: var(--ink-secondary); }
+  .btn-secondary:hover { background: var(--border-light); }
+
+  /* ── Download section ──────────────── */
+  .download-section { background: var(--surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 1.25rem; box-shadow: var(--shadow-sm); }
+  .col-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.3rem; margin: 0.75rem 0; max-height: 180px; overflow-y: auto; }
+  .col-option { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--ink-secondary); cursor: pointer; padding: 0.2rem 0.3rem; border-radius: 3px; }
+  .col-option:hover { background: var(--accent-wash); }
+  .col-option input { accent-color: var(--accent); cursor: pointer; }
+  .download-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+
+  /* ── Loading ────────────────────────── */
+  .loading { text-align: center; padding: 4rem 1rem; }
+  .loading-spinner { width: 36px; height: 36px; border: 3px solid var(--border-light); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 0.85rem; color: var(--ink-muted); }
+  .error-text { font-size: 0.85rem; color: #d03b3b; text-align: center; padding: 2rem; }
+
+  @media (max-width: 900px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .filter-grid { grid-template-columns: repeat(2, 1fr); }
+    .bar-row { grid-template-columns: 80px 1fr 45px; }
+    .progress-row { grid-template-columns: 120px 1fr 38px; }
+  }
+  @media (max-width: 550px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .header { flex-direction: column; }
+    .donut-wrap { flex-direction: column; }
+    .filter-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Login overlay -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <img src="logo.png" alt="Prasari">
+    <div class="subtitle">Livelihood &amp; Demographics Dashboard</div>
+    <input type="text" id="loginUser" placeholder="Username" autocomplete="username">
+    <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
+    <button id="loginBtn">Log in</button>
+    <div class="login-error" id="loginError"></div>
+    <div class="netlify-note" style="font-size:0.7rem; color:var(--ink-muted); margin-top:0.5rem;">
+      Contact your administrator for login credentials.
+    </div>
+  </div>
+</div>
+
+<div class="dashboard" id="dashboardContent" style="display:none;">
+  <div class="user-bar">
+    <span class="user-name" id="userGreeting">Logged in as admin</span>
+    <button class="logout-btn" id="logoutBtn">Log out</button>
+  </div>
+
+  <div class="header">
+    <div class="header-left">
+      <h1>Livelihood & Demographics Dashboard</h1>
+      <p id="headerSubtitle">Loading data from spreadsheet&hellip;</p>
+    </div>
+    <div class="logo">
+      <img src="logo.png" alt="Prasari">
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div id="loadingState" class="loading">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Fetching live data from Google Sheets&hellip;</div>
+  </div>
+
+  <!-- Main content (hidden until data loads) -->
+  <div id="mainContent" style="display:none;">
+
+    <!-- Filter Panel -->
+    <div class="filter-panel">
+      <div class="filter-panel-header">
+        <div class="filter-panel-title">Filter Panel</div>
+        <div class="filter-panel-count" id="filterCount">0 / 0 rows</div>
+      </div>
+      <div class="filter-grid" id="filterGrid"></div>
+      <div class="filter-actions">
+        <button class="btn-sm btn-primary" id="applyFilters">Apply Filters</button>
+        <button class="btn-sm btn-secondary" id="resetFilters">Reset All</button>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-row" id="kpiRow"></div>
+
+    <!-- Demographics & Income -->
+    <div class="section-gap">
+      <div class="section-label">Demographics &amp; Income</div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Social Category Distribution</div><div class="bar-chart" id="social-chart"></div></div>
+        <div class="card"><div class="card-title">Average Income by Sector</div><div class="bar-chart" id="income-chart"></div></div>
+      </div>
+    </div>
+
+    <!-- Migration & Land -->
+    <div class="section-gap">
+      <div class="section-label">Migration &amp; Land</div>
+      <div class="grid-3">
+        <div class="card"><div class="card-title">Migration Status</div><div class="donut-wrap" id="migration-donut"></div></div>
+        <div class="card"><div class="card-title">Land Ownership</div><div class="donut-wrap" id="land-donut"></div></div>
+        <div class="card"><div class="card-title">Avg Land by Terrain</div><div class="bar-chart" id="land-chart"></div></div>
+      </div>
+    </div>
+
+    <!-- Plans & Income Distribution -->
+    <div class="section-gap">
+      <div class="section-label">Plans &amp; Income Distribution</div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Plan Preparation &amp; Implementation</div><div id="plans-chart"></div></div>
+        <div class="card"><div class="card-title">Total Income Distribution</div><div class="histogram" id="income-hist"></div></div>
+      </div>
+    </div>
+
+    <!-- Household Details -->
+    <div class="section-gap">
+      <div class="section-label">Household Details</div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Top 10 Households by Income</div><div style="overflow-x:auto;"><table class="data-table" id="top10-table"><thead><tr><th>#</th><th>Institution</th><th>Category</th><th style="text-align:right;">Income (&#8377;)</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="card"><div class="card-title">Qualification Breakdown</div><div class="bar-chart" id="qual-chart"></div></div>
+      </div>
+    </div>
+
+    <!-- Data Collection & Loans -->
+    <div class="section-gap">
+      <div class="section-label">Data Collection &amp; Loans</div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Records per Data Collector</div><div class="bar-chart" id="collector-chart"></div></div>
+        <div class="card"><div class="card-title">Outstanding Loan Distribution</div><div class="histogram" id="loan-hist"></div></div>
+      </div>
+    </div>
+
+    <!-- Custom Report Download -->
+    <div class="section-gap">
+      <div class="section-label">Custom Report Download</div>
+      <div class="download-section">
+        <div class="card-title">Select columns to include in the report</div>
+        <div class="download-actions" style="margin-bottom:0.5rem;">
+          <button class="btn-sm btn-secondary" id="selectAllCols">Select All</button>
+          <button class="btn-sm btn-secondary" id="deselectAllCols">Deselect All</button>
+        </div>
+        <div class="col-grid" id="colGrid"></div>
+        <div class="download-actions">
+          <button class="btn-sm btn-primary" id="downloadCsv">Download Filtered CSV</button>
+          <span style="font-size:0.7rem;color:var(--ink-muted);" id="downloadInfo"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Dashboard powered by PRASARI<br>
+    Designed &amp; Developed by <span class="dev-brand">Data Solutions Pro</span> &middot; &copy; 2026
+  </div>
+</div>
+
+<script>
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/19yDetW8_LvZLpfVKlsS6SkSxzozSZbyjTeNmytwMxLo/gviz/tq?tqx=out:csv';
+
+let RAW_DATA = [];
+let HEADERS = [];
+let FILTERED = [];
+let FILTERS = {};
+
+const FILTER_COLS = [
+  { key: 'social_category', label: 'Social Category' },
+  { key: 'is_landless', label: 'Is Landless?' },
+  { key: 'migration', label: 'Migration Status' },
+  { key: 'intervention_micro_enterprise', label: 'Micro Enterprise' },
+  { key: 'land_unit', label: 'Land Unit' },
+  { key: 'livelihood_plan_prepared', label: 'Livelihood Plan' },
+  { key: 'nutrition_plan_implemented', label: 'Nutrition Plan' },
+  { key: 'user', label: 'Data Collector' }
+];
+
+function parseCSV(text) {
+  const lines = [];
+  let cur = '', inQ = false, row = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') inQ = false;
+      else cur += c;
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ',') { row.push(cur.trim()); cur = ''; }
+      else if (c === '\n' || (c === '\r' && text[i + 1] === '\n')) {
+        if (c === '\r') i++;
+        row.push(cur.trim()); cur = '';
+        if (row.length > 1 || row[0] !== '') lines.push(row);
+        row = [];
+      } else cur += c;
+    }
+  }
+  if (cur || row.length) { row.push(cur.trim()); lines.push(row); }
+  return lines;
+}
+
+function toNum(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function toBool(v) { return String(v).toUpperCase() === 'TRUE'; }
+function fmt(n) { if (n >= 1e6) return (n/1e6).toFixed(1)+'M'; if (n >= 1e3) return Math.round(n/1e3)+'K'; return String(Math.round(n)); }
+function fmtInr(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+
+function catBadge(cat) {
+  const c = (cat||'').toLowerCase();
+  let cls = 'cat-mixed';
+  if (c === 'st') cls = 'cat-st';
+  else if (c === 'sc') cls = 'cat-sc';
+  else if (c === 'gen') cls = 'cat-gen';
+  else if (c.includes('obc')) cls = 'cat-obc';
+  return '<span class="cat-badge ' + cls + '">' + (cat||'') + '</span>';
+}
+
+async function fetchData() {
+  const resp = await fetch(SHEET_URL);
+  if (!resp.ok) throw new Error('Failed to fetch: ' + resp.status);
+  const text = await resp.text();
+  const lines = parseCSV(text);
+  HEADERS = lines[0];
+  RAW_DATA = [];
+  for (let i = 1; i < lines.length; i++) {
+    const obj = {};
+    HEADERS.forEach((h, j) => { obj[h] = lines[i][j] || ''; });
+    RAW_DATA.push(obj);
+  }
+  return RAW_DATA;
+}
+
+function buildFilters() {
+  const grid = document.getElementById('filterGrid');
+  grid.innerHTML = '';
+  FILTERS = {};
+  FILTER_COLS.forEach(fc => {
+    const vals = [...new Set(GEO_DATA.map(r => r[fc.key]).filter(v => v !== ''))].sort();
+    FILTERS[fc.key] = { options: vals, selected: new Set(vals) };
+    const group = document.createElement('div');
+    group.className = 'filter-group';
+    group.innerHTML = '<label>' + fc.label + '</label><div class="filter-select"><button class="filter-btn" data-key="' + fc.key + '">All (' + vals.length + ')</button><div class="filter-dropdown" id="dd-' + fc.key + '"></div></div>';
+    const dd = group.querySelector('.filter-dropdown');
+    vals.forEach(v => {
+      const opt = document.createElement('label');
+      opt.className = 'filter-option';
+      const display = fc.key === 'user' ? v.replace(/@.*/, '') : v;
+      opt.innerHTML = '<input type="checkbox" checked data-key="' + fc.key + '" data-val="' + v.replace(/"/g,'&quot;') + '"> ' + display;
+      dd.appendChild(opt);
+    });
+    grid.appendChild(group);
+  });
+
+  grid.addEventListener('change', function(e) {
+    if (e.target.type === 'checkbox') {
+      const k = e.target.dataset.key, v = e.target.dataset.val;
+      if (e.target.checked) FILTERS[k].selected.add(v);
+      else FILTERS[k].selected.delete(v);
+      updateFilterBtn(k);
+    }
+  });
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const dd = document.getElementById('dd-' + this.dataset.key);
+      document.querySelectorAll('.filter-dropdown.open').forEach(d => { if (d !== dd) d.classList.remove('open'); });
+      dd.classList.toggle('open');
+    });
+  });
+
+  document.addEventListener('click', () => { document.querySelectorAll('.filter-dropdown.open').forEach(d => d.classList.remove('open')); });
+}
+
+function updateFilterBtn(key) {
+  const f = FILTERS[key];
+  const btn = document.querySelector('.filter-btn[data-key="' + key + '"]');
+  if (f.selected.size === f.options.length) btn.textContent = 'All (' + f.options.length + ')';
+  else if (f.selected.size === 0) btn.textContent = 'None';
+  else btn.textContent = f.selected.size + ' of ' + f.options.length;
+}
+
+function applyFilters() {
+  FILTERED = GEO_DATA.filter(row => {
+    return FILTER_COLS.every(fc => {
+      const f = FILTERS[fc.key];
+      const val = row[fc.key];
+      if (val === '') return true;
+      return f.selected.has(val);
+    });
+  });
+  document.getElementById('filterCount').textContent = FILTERED.length + ' / ' + GEO_DATA.length + ' rows';
+  renderAll();
+}
+
+function resetFilters() {
+  FILTER_COLS.forEach(fc => {
+    const f = FILTERS[fc.key];
+    f.selected = new Set(f.options);
+    document.querySelectorAll('input[data-key="' + fc.key + '"]').forEach(cb => cb.checked = true);
+    updateFilterBtn(fc.key);
+  });
+  applyFilters();
+}
+
+function clearEl(id) { document.getElementById(id).innerHTML = ''; }
+
+function barChart(id, data, color, wide) {
+  clearEl(id);
+  const el = document.getElementById(id);
+  const max = Math.max(...Object.values(data), 1);
+  Object.entries(data).forEach(([k, v]) => {
+    const pct = max > 0 ? (v / max * 100) : 0;
+    const row = document.createElement('div');
+    row.className = 'bar-row' + (wide ? ' wide-label' : '');
+    row.innerHTML = '<div class="bar-label" title="' + k + '">' + k + '</div><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + color + ';"></div></div><div class="bar-val">' + (typeof v === 'number' && v >= 1000 ? fmt(v) : (typeof v === 'number' ? Math.round(v*100)/100 : v)) + '</div>';
+    el.appendChild(row);
+  });
+}
+
+function histogram(id, values, color, bins) {
+  clearEl(id);
+  const el = document.getElementById(id);
+  if (!values.length) return;
+  const mn = Math.min(...values), mx = Math.max(...values);
+  const step = (mx - mn) / bins || 1;
+  const buckets = [];
+  for (let i = 0; i < bins; i++) {
+    const lo = mn + i * step, hi = mn + (i + 1) * step;
+    const count = values.filter(v => i < bins - 1 ? (v >= lo && v < hi) : (v >= lo && v <= hi)).length;
+    buckets.push({ range: fmt(lo), count });
+  }
+  const max = Math.max(...buckets.map(b => b.count), 1);
+  buckets.forEach(d => {
+    const h = d.count > 0 ? Math.max((d.count / max) * 100, 3) : 0;
+    const wrap = document.createElement('div');
+    wrap.className = 'hist-bar-wrap';
+    wrap.innerHTML = '<div class="hist-bar" style="height:' + h + '%;background:' + color + ';" title="' + d.range + ': ' + d.count + '"></div><div class="hist-label">' + d.range + '</div>';
+    el.appendChild(wrap);
+  });
+}
+
+function donut(id, label1, val1, label2, val2, color1, color2) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  const total = val1 + val2 || 1;
+  const pct = Math.round(val1 / total * 100);
+  const circum = 2 * Math.PI * 48;
+  const dash1 = circum * pct / 100;
+  const dash2 = circum - dash1;
+  el.innerHTML = '<svg width="120" height="120" viewBox="0 0 120 120">'
+    + '<circle cx="60" cy="60" r="48" fill="none" stroke="var(--border-light)" stroke-width="16"/>'
+    + '<circle cx="60" cy="60" r="48" fill="none" stroke="' + color1 + '" stroke-width="16" stroke-dasharray="' + dash1 + ' ' + dash2 + '" stroke-dashoffset="' + (circum * 0.25) + '" stroke-linecap="round" style="transform:rotate(-90deg);transform-origin:center;"/>'
+    + '<text x="60" y="58" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">' + pct + '%</text>'
+    + '<text x="60" y="72" text-anchor="middle" font-size="9" fill="var(--ink-muted)">' + label1.toLowerCase() + '</text>'
+    + '</svg>'
+    + '<div class="donut-legend">'
+    + '<div class="donut-legend-item"><div class="donut-swatch" style="background:' + color1 + '"></div>' + label1 + '<span class="donut-pct">' + val1 + '</span></div>'
+    + '<div class="donut-legend-item"><div class="donut-swatch" style="background:' + color2 + '"></div>' + label2 + '<span class="donut-pct">' + val2 + '</span></div>'
+    + '</div>';
+}
+
+function renderAll() {
+  const data = FILTERED;
+  const n = data.length;
+
+  // KPIs
+  const kpi = document.getElementById('kpiRow');
+  kpi.innerHTML = '';
+  const avgIncome = n ? Math.round(data.reduce((s, r) => s + toNum(r.income_total), 0) / n) : 0;
+  const livPrepared = data.filter(r => toBool(r.livelihood_plan_prepared)).length;
+  const nutImpl = data.filter(r => toBool(r.nutrition_plan_implemented)).length;
+  const migrating = data.filter(r => toBool(r.migration)).length;
+  const landless = data.filter(r => toBool(r.is_landless)).length;
+
+  const kpis = [
+    { label: 'Total Households', value: n, delta: '', bar: 0, color: '' },
+    { label: 'Avg. Income', value: fmtInr(avgIncome), delta: '', bar: 0, color: '', small: true },
+    { label: 'Livelihood Plans', value: livPrepared, delta: livPrepared + ' / ' + n + ' prepared', bar: n ? livPrepared/n*100 : 0, color: 'var(--teal)' },
+    { label: 'Nutrition Plans', value: nutImpl, delta: nutImpl + ' / ' + n + ' implemented', bar: n ? nutImpl/n*100 : 0, color: 'var(--amber)' },
+    { label: 'Migrating HH', value: migrating, delta: (n ? (migrating/n*100).toFixed(1) : 0) + '% of households', bar: n ? migrating/n*100 : 0, color: 'var(--accent)' },
+    { label: 'Landless HH', value: landless, delta: (n ? (landless/n*100).toFixed(1) : 0) + '% of households', bar: n ? landless/n*100 : 0, color: 'var(--coral)' },
+  ];
+  kpis.forEach(k => {
+    const d = document.createElement('div');
+    d.className = 'kpi';
+    let html = '<div class="kpi-label">' + k.label + '</div><div class="kpi-value"' + (k.small ? ' style="font-size:1.25rem"' : '') + '>' + k.value + '</div>';
+    if (k.delta) html += '<div class="kpi-delta">' + k.delta + '</div>';
+    if (k.bar) html += '<div class="kpi-bar"><div class="kpi-bar-fill" style="width:' + k.bar + '%;background:' + k.color + ';"></div></div>';
+    d.innerHTML = html;
+    kpi.appendChild(d);
+  });
+
+  // Social category
+  const socialCounts = {};
+  data.forEach(r => { const c = r.social_category || 'Unknown'; socialCounts[c] = (socialCounts[c] || 0) + 1; });
+  const socialSorted = Object.fromEntries(Object.entries(socialCounts).sort((a, b) => b[1] - a[1]));
+  barChart('social-chart', socialSorted, 'var(--accent)', false);
+
+  // Income by sector
+  const sectors = ['income_local_labour','income_cultivation','income_goat','income_micro_enterprise','income_plantation','income_chick','income_fisheries','income_pig','income_craft','income_ntfp'];
+  const sectorLabels = { income_local_labour:'Local Labour', income_cultivation:'Cultivation', income_goat:'Goat', income_micro_enterprise:'Micro Enterprise', income_plantation:'Plantation', income_chick:'Chick', income_fisheries:'Fisheries', income_pig:'Pig', income_craft:'Craft', income_ntfp:'NTFP' };
+  const sectorAvg = {};
+  sectors.forEach(s => {
+    const vals = data.map(r => toNum(r[s]));
+    sectorAvg[sectorLabels[s]] = n ? Math.round(vals.reduce((a, b) => a + b, 0) / n) : 0;
+  });
+  const sectorSorted = Object.fromEntries(Object.entries(sectorAvg).sort((a, b) => b[1] - a[1]));
+  barChart('income-chart', sectorSorted, 'var(--teal)', true);
+
+  // Migration donut
+  const nonMig = n - migrating;
+  donut('migration-donut', 'Migrating', migrating, 'Non-migrating', nonMig, 'var(--accent)', 'var(--border)');
+
+  // Land donut
+  const hasLand = n - landless;
+  donut('land-donut', 'Has Land', hasLand, 'Landless', landless, 'var(--teal)', 'var(--border)');
+
+  // Land terrain
+  const landTypes = { Upland: 'land_upland', Midland: 'land_midland', Lowland: 'land_lowland' };
+  const landAvg = {};
+  Object.entries(landTypes).forEach(([label, key]) => {
+    const vals = data.map(r => toNum(r[key]));
+    landAvg[label] = n ? Math.round(vals.reduce((a, b) => a + b, 0) / n * 100) / 100 : 0;
+  });
+  barChart('land-chart', landAvg, 'var(--amber)', false);
+
+  // Plans progress
+  clearEl('plans-chart');
+  const plansEl = document.getElementById('plans-chart');
+  const livImpl = data.filter(r => toBool(r.livelihood_plan_implemented)).length;
+  const nutPrep = data.filter(r => toBool(r.nutrition_plan_prepared)).length;
+  const plans = [
+    { label: 'Livelihood Prepared', count: livPrepared, total: n, color: 'var(--teal)' },
+    { label: 'Livelihood Implemented', count: livImpl, total: n, color: 'var(--accent)' },
+    { label: 'Nutrition Prepared', count: nutPrep, total: n, color: 'var(--amber)' },
+    { label: 'Nutrition Implemented', count: nutImpl, total: n, color: 'var(--coral)' },
+  ];
+  plans.forEach(p => {
+    const pct = n ? Math.round(p.count / n * 100) : 0;
+    const row = document.createElement('div');
+    row.className = 'progress-row';
+    row.innerHTML = '<div class="progress-label">' + p.label + '</div><div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;background:' + p.color + ';">' + (pct > 18 ? '<span class="progress-fill-text">' + pct + '%</span>' : '') + '</div></div><div class="progress-val">' + p.count + '/' + n + '</div>';
+    plansEl.appendChild(row);
+  });
+
+  // Income histogram
+  const incomeVals = data.map(r => toNum(r.income_total)).filter(v => v > 0);
+  histogram('income-hist', incomeVals, 'var(--accent)', 10);
+
+  // Top 10 table
+  const sorted = [...data].sort((a, b) => toNum(b.income_total) - toNum(a.income_total)).slice(0, 10);
+  const tbody = document.querySelector('#top10-table tbody');
+  tbody.innerHTML = '';
+  sorted.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td style="color:var(--ink-muted);font-weight:500;">' + (i + 1) + '</td><td style="font-weight:500;color:var(--ink);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + (r.inst_name || '') + '">' + (r.inst_name || '') + '</td><td>' + catBadge(r.social_category) + '</td><td class="num">' + fmtInr(toNum(r.income_total)) + '</td>';
+    tbody.appendChild(tr);
+  });
+
+  // Qualification breakdown
+  const qualKeys = ['5th', '10th', '12th', 'Literate', 'Illiterate', 'Graduate', 'Postgraduate', 'Diploma', 'Doctorate'];
+  const qualCounts = {};
+  qualKeys.forEach(q => {
+    const count = data.filter(r => toNum(r[q]) > 0 || (r.qualification && r.qualification.includes(q))).length;
+    if (count > 0) qualCounts[q] = count;
+  });
+  const qualSorted = Object.fromEntries(Object.entries(qualCounts).sort((a, b) => b[1] - a[1]));
+  barChart('qual-chart', qualSorted, 'var(--coral)', false);
+
+  // Collector chart
+  const collectorCounts = {};
+  data.forEach(r => {
+    const u = (r.user || 'Unknown').replace(/@.*/, '');
+    collectorCounts[u] = (collectorCounts[u] || 0) + 1;
+  });
+  const collSorted = Object.fromEntries(Object.entries(collectorCounts).sort((a, b) => b[1] - a[1]));
+  barChart('collector-chart', collSorted, 'var(--violet)', true);
+
+  // Loan histogram
+  const loanVals = data.map(r => toNum(r.loan_outstanding)).filter(v => v > 0);
+  histogram('loan-hist', loanVals, 'var(--coral)', 8);
+
+  // Update subtitle
+  document.getElementById('headerSubtitle').textContent = 'Live data from Google Sheets · ' + n + ' households' + (n < GEO_DATA.length ? ' (filtered from ' + GEO_DATA.length + ')' : '');
+
+  // Update download info
+  const selCols = document.querySelectorAll('#colGrid input:checked').length;
+  document.getElementById('downloadInfo').textContent = n + ' rows × ' + selCols + ' columns selected';
+}
+
+function buildColumnSelector() {
+  const grid = document.getElementById('colGrid');
+  grid.innerHTML = '';
+  const important = ['inst_name', 'social_category', 'is_landless', 'migration', 'income_total', 'livelihood_plan_prepared', 'nutrition_plan_implemented', 'loan_outstanding', 'qualification', 'land_unit', 'land_upland', 'land_midland', 'land_lowland', 'user'];
+  HEADERS.forEach(h => {
+    const opt = document.createElement('label');
+    opt.className = 'col-option';
+    opt.innerHTML = '<input type="checkbox" value="' + h + '"' + (important.includes(h) ? ' checked' : '') + '> ' + h;
+    grid.appendChild(opt);
+  });
+  grid.addEventListener('change', () => {
+    const selCols = document.querySelectorAll('#colGrid input:checked').length;
+    document.getElementById('downloadInfo').textContent = FILTERED.length + ' rows × ' + selCols + ' columns selected';
+  });
+}
+
+function downloadCSV() {
+  const checked = [...document.querySelectorAll('#colGrid input:checked')].map(cb => cb.value);
+  if (!checked.length) { alert('Select at least one column.'); return; }
+  let csv = checked.join(',') + '\n';
+  FILTERED.forEach(row => {
+    csv += checked.map(h => {
+      let v = row[h] || '';
+      if (v.includes(',') || v.includes('"') || v.includes('\n')) v = '"' + v.replace(/"/g, '""') + '"';
+      return v;
+    }).join(',') + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'prasari_report_' + new Date().toISOString().slice(0, 10) + '.csv';
+  link.click();
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+async function init() {
+  try {
+    await fetchData();
+    applyGeoFilter();
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('mainContent').style.display = '';
+    buildFilters();
+    buildColumnSelector();
+    FILTERED = [...GEO_DATA];
+    applyFilters();
+  } catch (err) {
+    document.getElementById('loadingState').innerHTML = '<div class="error-text">Failed to load data: ' + err.message + '<br>Please check the spreadsheet is shared publicly.</div>';
+  }
+}
+
+// ── 11 Credentials with Geographic Layers ──────────────────────
+const USERS = {
+  admin:     { pass: 'prasari2026',  role: 'Super Admin',      filter: null },
+  state19:   { pass: 'state@2026',   role: 'State Admin',      filter: { col: 's_code', val: '19' } },
+  dist328:   { pass: 'dist328@26',   role: 'District 328',     filter: { col: 'd_code', val: '328' } },
+  dist334:   { pass: 'dist334@26',   role: 'District 334',     filter: { col: 'd_code', val: '334' } },
+  dist343:   { pass: 'dist343@26',   role: 'District 343',     filter: { col: 'd_code', val: '343' } },
+  block2176: { pass: 'blk2176@26',   role: 'Block 2176',       filter: { col: 'b_code', val: '2176' } },
+  block2266: { pass: 'blk2266@26',   role: 'Block 2266',       filter: { col: 'b_code', val: '2266' } },
+  block2168: { pass: 'blk2168@26',   role: 'Block 2168',       filter: { col: 'b_code', val: '2168' } },
+  block2169: { pass: 'blk2169@26',   role: 'Block 2169',       filter: { col: 'b_code', val: '2169' } },
+  block2435: { pass: 'blk2435@26',   role: 'Block 2435',       filter: { col: 'b_code', val: '2435' } },
+  block2175: { pass: 'blk2175@26',   role: 'Block 2175',       filter: { col: 'b_code', val: '2175' } }
+};
+
+let CURRENT_USER = null;
+let GEO_DATA = [];
+const overlay = document.getElementById('loginOverlay');
+const dashEl = document.getElementById('dashboardContent');
+const errorEl = document.getElementById('loginError');
+const greeting = document.getElementById('userGreeting');
+
+function applyGeoFilter() {
+  if (!CURRENT_USER || !USERS[CURRENT_USER].filter) {
+    GEO_DATA = RAW_DATA;
+  } else {
+    const f = USERS[CURRENT_USER].filter;
+    GEO_DATA = RAW_DATA.filter(row => row[f.col] === f.val);
+  }
+}
+
+function showDashboard(username) {
+  CURRENT_USER = username;
+  overlay.classList.add('hidden');
+  dashEl.style.display = '';
+  var info = USERS[username];
+  var label = info ? info.role : username;
+  greeting.textContent = label + ' (' + username + ')';
+  sessionStorage.setItem('dashUser', username);
+  if (!RAW_DATA.length) init();
+  else { applyGeoFilter(); buildFilters(); applyFilters(); }
+}
+
+function doLogout() {
+  CURRENT_USER = null;
+  GEO_DATA = [];
+  sessionStorage.removeItem('dashUser');
+  overlay.classList.remove('hidden');
+  dashEl.style.display = 'none';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  errorEl.textContent = '';
+}
+
+const saved = sessionStorage.getItem('dashUser');
+if (saved && USERS[saved]) showDashboard(saved);
+
+document.getElementById('loginBtn').addEventListener('click', function() {
+  var u = document.getElementById('loginUser').value.trim().toLowerCase();
+  var p = document.getElementById('loginPass').value;
+  if (USERS[u] && USERS[u].pass === p) showDashboard(u);
+  else errorEl.textContent = 'Invalid username or password.';
+});
+document.getElementById('loginPass').addEventListener('keydown', function(e) { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
+document.getElementById('logoutBtn').addEventListener('click', doLogout);
+
+document.getElementById('applyFilters').addEventListener('click', applyFilters);
+document.getElementById('resetFilters').addEventListener('click', resetFilters);
+document.getElementById('downloadCsv').addEventListener('click', downloadCSV);
+document.getElementById('selectAllCols').addEventListener('click', function() {
+  document.querySelectorAll('#colGrid input').forEach(cb => cb.checked = true);
+  document.getElementById('downloadInfo').textContent = FILTERED.length + ' rows × ' + HEADERS.length + ' columns selected';
+});
+document.getElementById('deselectAllCols').addEventListener('click', function() {
+  document.querySelectorAll('#colGrid input').forEach(cb => cb.checked = false);
+  document.getElementById('downloadInfo').textContent = FILTERED.length + ' rows × 0 columns selected';
+});
+</script>
+</body>
+</html>
