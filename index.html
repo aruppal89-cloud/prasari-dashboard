@@ -345,16 +345,21 @@ let HEADERS = [];
 let FILTERED = [];
 let FILTERS = {};
 
-const FILTER_COLS = [
-  { key: 'social_category', label: 'Social Category' },
-  { key: 'is_landless', label: 'Is Landless?' },
-  { key: 'migration', label: 'Migration Status' },
-  { key: 'intervention_micro_enterprise', label: 'Micro Enterprise' },
-  { key: 'land_unit', label: 'Land Unit' },
-  { key: 'livelihood_plan_prepared', label: 'Livelihood Plan' },
-  { key: 'nutrition_plan_implemented', label: 'Nutrition Plan' },
-  { key: 'user', label: 'Data Collector' }
-];
+let FILTER_COLS = [];
+function getFilterCols(level) {
+  var admin = [
+    { key: 's_code', label: 'State Code' },
+    { key: 'd_code', label: 'District Code' },
+    { key: 't_code', label: 'Team Code' },
+    { key: 'b_code', label: 'Block Code' },
+    { key: 'g_code', label: 'GP Code' },
+    { key: 'v_code', label: 'Village Code' },
+    { key: 'inst_id', label: 'Institution ID' }
+  ];
+  if (level === 'state') return admin.filter(function(f) { return f.key !== 's_code'; });
+  if (level === 'team') return admin.filter(function(f) { return f.key !== 's_code' && f.key !== 'd_code'; });
+  return admin;
+}
 
 function parseCSV(text) {
   const lines = [];
@@ -708,6 +713,7 @@ async function init() {
   try {
     await fetchData();
     applyGeoFilter();
+    FILTER_COLS = getFilterCols(USERS[CURRENT_USER] ? USERS[CURRENT_USER].level : 'admin');
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('mainContent').style.display = '';
     buildFilters();
@@ -721,17 +727,11 @@ async function init() {
 
 // ── 11 Credentials with Geographic Layers ──────────────────────
 const USERS = {
-  admin:     { pass: 'prasari2026',  role: 'Super Admin',      filter: null },
-  state19:   { pass: 'state@2026',   role: 'State Admin',      filter: { col: 's_code', val: '19' } },
-  dist328:   { pass: 'dist328@26',   role: 'District 328',     filter: { col: 'd_code', val: '328' } },
-  dist334:   { pass: 'dist334@26',   role: 'District 334',     filter: { col: 'd_code', val: '334' } },
-  dist343:   { pass: 'dist343@26',   role: 'District 343',     filter: { col: 'd_code', val: '343' } },
-  block2176: { pass: 'blk2176@26',   role: 'Block 2176',       filter: { col: 'b_code', val: '2176' } },
-  block2266: { pass: 'blk2266@26',   role: 'Block 2266',       filter: { col: 'b_code', val: '2266' } },
-  block2168: { pass: 'blk2168@26',   role: 'Block 2168',       filter: { col: 'b_code', val: '2168' } },
-  block2169: { pass: 'blk2169@26',   role: 'Block 2169',       filter: { col: 'b_code', val: '2169' } },
-  block2435: { pass: 'blk2435@26',   role: 'Block 2435',       filter: { col: 'b_code', val: '2435' } },
-  block2175: { pass: 'blk2175@26',   role: 'Block 2175',       filter: { col: 'b_code', val: '2175' } }
+  admin:    { pass: 'prasari2026',  role: 'Super Admin',  level: 'admin', filter: null },
+  state19:  { pass: 'state@2026',   role: 'State 19',     level: 'state', filter: { col: 's_code', val: '19' } },
+  teamt003: { pass: 'teamt003@26',  role: 'Team T003',    level: 'team',  filter: { col: 't_code', val: 'T003' } },
+  teamt004: { pass: 'teamt004@26',  role: 'Team T004',    level: 'team',  filter: { col: 't_code', val: 'T004' } },
+  teamt005: { pass: 'teamt005@26',  role: 'Team T005',    level: 'team',  filter: { col: 't_code', val: 'T005' } }
 };
 
 let CURRENT_USER = null;
@@ -759,7 +759,7 @@ function showDashboard(username) {
   greeting.textContent = label + ' (' + username + ')';
   sessionStorage.setItem('dashUser', username);
   if (!RAW_DATA.length) init();
-  else { applyGeoFilter(); buildFilters(); applyFilters(); }
+  else { applyGeoFilter(); FILTER_COLS = getFilterCols(info.level); buildFilters(); applyFilters(); }
 }
 
 function doLogout() {
