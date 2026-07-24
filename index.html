@@ -349,18 +349,53 @@ let FILTERS = {};
 
 let FILTER_COLS = [];
 
+var COL_LABELS = {
+  'state': 'State', 'district': 'District', 'block': 'Block',
+  'team': 'Team', 'gp_name': 'Gram Panchayat', 'village': 'Village',
+  'inst_id': 'Institution ID', 'inst_name': 'Institution Name',
+  'qualification': 'Qualification', 'social_category': 'Social Category',
+  'is_landless': 'Landless', 'land_unit': 'Land Unit',
+  'land_upland': 'Upland', 'land_midland': 'Midland', 'land_lowland': 'Lowland',
+  'land_owned': 'Land Owned', 'land_leased': 'Land Leased',
+  'migration': 'Migration', 'migration_months': 'Migration Months',
+  'male_migrated': 'Male Migrated', 'female_migrated': 'Female Migrated',
+  'income_cultivation': 'Income: Cultivation', 'income_migration': 'Income: Migration',
+  'income_pig': 'Income: Pig', 'income_chick': 'Income: Poultry',
+  'income_goat': 'Income: Goat', 'income_fisheries': 'Income: Fisheries',
+  'income_ntfp': 'Income: NTFP', 'income_local_labour': 'Income: Local Labour',
+  'income_micro_enterprise': 'Income: Micro Enterprise',
+  'income_plantation': 'Income: Plantation', 'income_craft': 'Income: Craft',
+  'income_entitlements': 'Income: Entitlements', 'income_other': 'Income: Other',
+  'income_total': 'Total Income',
+  'livelihood_plan_prepared': 'Livelihood Plan Prepared',
+  'livelihood_plan_implemented': 'Livelihood Plan Implemented',
+  'nutrition_plan_prepared': 'Nutrition Plan Prepared',
+  'nutrition_plan_implemented': 'Nutrition Plan Implemented',
+  'intervention_micro_enterprise': 'Micro Enterprise Intervention',
+  'loan_availed': 'Loan Availed', 'loan_outstanding': 'Loan Outstanding',
+  'banking_facility': 'Banking Facility', 'schemes_accessed': 'Schemes Accessed',
+  'training_received': 'Training Received',
+  'investment_prasari': 'Investment: PRASARI',
+  'investment_credit': 'Investment: Credit',
+  'investment_convergence': 'Investment: Convergence',
+  'num_landless': 'No. of Landless', 'sc': 'SC', 'st': 'ST', 'obc': 'OBC', 'gen': 'General',
+  'user': 'Data Entry User', 'created_at': 'Created At'
+};
+
+function colLabel(key) { return COL_LABELS[key] || key; }
+
 function getFilterCols(level) {
   var admin = [
-    { key: 's_code', label: 'State Code' },
-    { key: 'd_code', label: 'District Code' },
-    { key: 't_code', label: 'Team Code' },
-    { key: 'b_code', label: 'Block Code' },
-    { key: 'g_code', label: 'GP Code' },
-    { key: 'v_code', label: 'Village Code' },
+    { key: 'state', label: 'State' },
+    { key: 'district', label: 'District' },
+    { key: 'team', label: 'Team' },
+    { key: 'block', label: 'Block' },
+    { key: 'gp_name', label: 'Gram Panchayat' },
+    { key: 'village', label: 'Village' },
     { key: 'inst_id', label: 'Institution ID' }
   ];
-  if (level === 'state') return admin.filter(function(f) { return f.key !== 's_code'; });
-  if (level === 'team') return admin.filter(function(f) { return f.key !== 's_code' && f.key !== 'd_code'; });
+  if (level === 'state') return admin.filter(function(f) { return f.key !== 'state'; });
+  if (level === 'team') return admin.filter(function(f) { return f.key !== 'state' && f.key !== 'district'; });
   return admin;
 }
 
@@ -680,11 +715,11 @@ function renderAll() {
 function buildColumnSelector() {
   const grid = document.getElementById('colGrid');
   grid.innerHTML = '';
-  const important = ['inst_name', 'social_category', 'is_landless', 'migration', 'income_total', 'livelihood_plan_prepared', 'nutrition_plan_implemented', 'loan_outstanding', 'qualification', 'land_unit', 'land_upland', 'land_midland', 'land_lowland', 'user'];
+  const important = ['state', 'district', 'block', 'team', 'gp_name', 'village', 'inst_name', 'social_category', 'is_landless', 'migration', 'income_total', 'livelihood_plan_prepared', 'nutrition_plan_implemented', 'loan_outstanding', 'qualification', 'land_unit', 'land_upland', 'land_midland', 'land_lowland', 'user'];
   HEADERS.forEach(h => {
     const opt = document.createElement('label');
     opt.className = 'col-option';
-    opt.innerHTML = '<input type="checkbox" value="' + h + '"' + (important.includes(h) ? ' checked' : '') + '> ' + h;
+    opt.innerHTML = '<input type="checkbox" value="' + h + '"' + (important.includes(h) ? ' checked' : '') + '> ' + colLabel(h);
     grid.appendChild(opt);
   });
   grid.addEventListener('change', () => {
@@ -696,7 +731,7 @@ function buildColumnSelector() {
 function downloadCSV() {
   const checked = [...document.querySelectorAll('#colGrid input:checked')].map(cb => cb.value);
   if (!checked.length) { alert('Select at least one column.'); return; }
-  let csv = checked.join(',') + '\n';
+  let csv = checked.map(h => colLabel(h)).join(',') + '\n';
   FILTERED.forEach(row => {
     csv += checked.map(h => {
       let v = row[h] || '';
