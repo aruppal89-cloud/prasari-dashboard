@@ -338,7 +338,9 @@
 </div>
 
 <script>
-const SHEET_URL = 'https://datasp.org/arup/api.php';
+const API_BASE = 'https://datasp.org/arup';
+const LOGIN_URL = API_BASE + '/login.php';
+const DATA_URL  = API_BASE + '/api.php';
 
 let RAW_DATA = [];
 let HEADERS = [];
@@ -402,9 +404,14 @@ function catBadge(cat) {
 }
 
 async function fetchData() {
-  const resp = await fetch(SHEET_URL);
+  var token = sessionStorage.getItem('authToken');
+  if (!token) throw new Error('Not authenticated');
+  var resp = await fetch(DATA_URL, {
+    headers: { 'Authorization': 'Bearer ' + token }
+  });
+  if (resp.status === 401) { doLogout(); throw new Error('Session expired'); }
   if (!resp.ok) throw new Error('Failed to fetch: ' + resp.status);
-  const data = await resp.json();
+  var data = await resp.json();
   if (!data.length) throw new Error('No data returned');
   HEADERS = Object.keys(data[0]);
   RAW_DATA = data;
@@ -708,8 +715,8 @@ function downloadCSV() {
 async function init() {
   try {
     await fetchData();
-    applyGeoFilter();
-    FILTER_COLS = getFilterCols(USERS[CURRENT_USER] ? USERS[CURRENT_USER].level : 'admin');
+    GEO_DATA = RAW_DATA;
+    FILTER_COLS = getFilterCols(CURRENT_LEVEL);
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('mainContent').style.display = '';
     buildFilters();
@@ -717,51 +724,37 @@ async function init() {
     FILTERED = [...GEO_DATA];
     applyFilters();
   } catch (err) {
-    document.getElementById('loadingState').innerHTML = '<div class="error-text">Failed to load data: ' + err.message + '<br>Please check the spreadsheet is shared publicly.</div>';
+    if (err.message === 'Not authenticated' || err.message === 'Session expired') return;
+    document.getElementById('loadingState').innerHTML = '<div class="error-text">Failed to load data: ' + err.message + '<br>Please check your connection and try again.</div>';
   }
 }
 
-// ── Credentials: Admin + State + Team ──────────────────────────
-const USERS = {
-  admin:    { pass: 'prasari2026',  role: 'Super Admin',  level: 'admin', filter: null },
-  state19:  { pass: 'state@2026',   role: 'State 19',     level: 'state', filter: { col: 's_code', val: '19' } },
-  teamt003: { pass: 'teamt003@26',  role: 'Team T003',    level: 'team',  filter: { col: 't_code', val: 'T003' } },
-  teamt004: { pass: 'teamt004@26',  role: 'Team T004',    level: 'team',  filter: { col: 't_code', val: 'T004' } },
-  teamt005: { pass: 'teamt005@26',  role: 'Team T005',    level: 'team',  filter: { col: 't_code', val: 'T005' } }
-};
-
+// ── Secure Server-Side Authentication ───────────────────────────
 let CURRENT_USER = null;
+let CURRENT_LEVEL = 'admin';
 let GEO_DATA = [];
 const overlay = document.getElementById('loginOverlay');
 const dashEl = document.getElementById('dashboardContent');
 const errorEl = document.getElementById('loginError');
 const greeting = document.getElementById('userGreeting');
 
-function applyGeoFilter() {
-  if (!CURRENT_USER || !USERS[CURRENT_USER].filter) {
-    GEO_DATA = RAW_DATA;
-  } else {
-    const f = USERS[CURRENT_USER].filter;
-    GEO_DATA = RAW_DATA.filter(row => row[f.col] === f.val);
-  }
-}
-
-function showDashboard(username) {
-  CURRENT_USER = username;
+function showDashboard(userInfo) {
+  CURRENT_USER = userInfo.username;
+  CURRENT_LEVEL = userInfo.level;
   overlay.classList.add('hidden');
   dashEl.style.display = '';
-  var info = USERS[username];
-  var label = info ? info.role : username;
-  greeting.textContent = label + ' (' + username + ')';
-  sessionStorage.setItem('dashUser', username);
-  if (!RAW_DATA.length) init();
-  else { applyGeoFilter(); FILTER_COLS = getFilterCols(info.level); buildFilters(); applyFilters(); }
+  greeting.textContent = userInfo.role + ' (' + userInfo.username + ')';
+  sessionStorage.setItem('userInfo', JSON.stringify(userInfo));
+  init();
 }
 
 function doLogout() {
   CURRENT_USER = null;
+  CURRENT_LEVEL = 'admin';
   GEO_DATA = [];
-  sessionStorage.removeItem('dashUser');
+  RAW_DATA = [];
+  sessionStorage.removeItem('authToken');
+  sessionStorage.removeItem('userInfo');
   overlay.classList.remove('hidden');
   dashEl.style.display = 'none';
   document.getElementById('loginUser').value = '';
@@ -769,14 +762,49 @@ function doLogout() {
   errorEl.textContent = '';
 }
 
-const saved = sessionStorage.getItem('dashUser');
-if (saved && USERS[saved]) showDashboard(saved);
+// Restore session if token exists
+var savedToken = sessionStorage.getItem('authToken');
+var savedInfo = sessionStorage.getItem('userInfo');
+if (savedToken && savedInfo) {
+  try {
+    var info = JSON.parse(savedInfo);
+    var tokenPayload = JSON.parse(atob(savedToken.split('.')[0].replace(/-/g,'+').replace(/_/g,'/')));
+    if (tokenPayload.exp && tokenPayload.exp > Date.now() / 1000) {
+      showDashboard(info);
+    } else {
+      doLogout();
+    }
+  } catch(e) { doLogout(); }
+}
 
-document.getElementById('loginBtn').addEventListener('click', function() {
+document.getElementById('loginBtn').addEventListener('click', async function() {
+  var btn = this;
   var u = document.getElementById('loginUser').value.trim().toLowerCase();
   var p = document.getElementById('loginPass').value;
-  if (USERS[u] && USERS[u].pass === p) showDashboard(u);
-  else errorEl.textContent = 'Invalid username or password.';
+  if (!u || !p) { errorEl.textContent = 'Enter username and password.'; return; }
+  btn.disabled = true;
+  btn.textContent = 'Logging in...';
+  errorEl.textContent = '';
+  try {
+    var resp = await fetch(LOGIN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, password: p })
+    });
+    var data = await resp.json();
+    if (!resp.ok) {
+      errorEl.textContent = data.error || 'Login failed.';
+      btn.disabled = false;
+      btn.textContent = 'Log in';
+      return;
+    }
+    sessionStorage.setItem('authToken', data.token);
+    showDashboard(data);
+  } catch(e) {
+    errorEl.textContent = 'Server error. Try again later.';
+  }
+  btn.disabled = false;
+  btn.textContent = 'Log in';
 });
 document.getElementById('loginPass').addEventListener('keydown', function(e) { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
 document.getElementById('logoutBtn').addEventListener('click', doLogout);
