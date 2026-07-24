@@ -235,7 +235,7 @@
   <div class="header">
     <div class="header-left">
       <h1>Livelihood & Demographics Dashboard</h1>
-      <p id="headerSubtitle">Loading data from spreadsheet&hellip;</p>
+      <p id="headerSubtitle">Loading data from database&hellip;</p>
     </div>
     <div class="logo">
       <img src="logo.png" alt="Prasari">
@@ -245,7 +245,7 @@
   <!-- Loading state -->
   <div id="loadingState" class="loading">
     <div class="loading-spinner"></div>
-    <div class="loading-text">Fetching live data from Google Sheets&hellip;</div>
+    <div class="loading-text">Fetching live data from database&hellip;</div>
   </div>
 
   <!-- Main content (hidden until data loads) -->
@@ -338,7 +338,7 @@
 </div>
 
 <script>
-const SHEET_URL = 'https://docs.google.com/spreadsheets/d/19yDetW8_LvZLpfVKlsS6SkSxzozSZbyjTeNmytwMxLo/gviz/tq?tqx=out:csv';
+const SHEET_URL = 'https://datasp.org/arup/api.php';
 
 let RAW_DATA = [];
 let HEADERS = [];
@@ -346,6 +346,7 @@ let FILTERED = [];
 let FILTERS = {};
 
 let FILTER_COLS = [];
+
 function getFilterCols(level) {
   var admin = [
     { key: 's_code', label: 'State Code' },
@@ -403,15 +404,10 @@ function catBadge(cat) {
 async function fetchData() {
   const resp = await fetch(SHEET_URL);
   if (!resp.ok) throw new Error('Failed to fetch: ' + resp.status);
-  const text = await resp.text();
-  const lines = parseCSV(text);
-  HEADERS = lines[0];
-  RAW_DATA = [];
-  for (let i = 1; i < lines.length; i++) {
-    const obj = {};
-    HEADERS.forEach((h, j) => { obj[h] = lines[i][j] || ''; });
-    RAW_DATA.push(obj);
-  }
+  const data = await resp.json();
+  if (!data.length) throw new Error('No data returned');
+  HEADERS = Object.keys(data[0]);
+  RAW_DATA = data;
   return RAW_DATA;
 }
 
@@ -725,7 +721,7 @@ async function init() {
   }
 }
 
-// ── 11 Credentials with Geographic Layers ──────────────────────
+// ── Credentials: Admin + State + Team ──────────────────────────
 const USERS = {
   admin:    { pass: 'prasari2026',  role: 'Super Admin',  level: 'admin', filter: null },
   state19:  { pass: 'state@2026',   role: 'State 19',     level: 'state', filter: { col: 's_code', val: '19' } },
